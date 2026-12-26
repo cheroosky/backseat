@@ -22,3 +22,7 @@ jobs:
       - run: cargo test
       - name: Invisible screen
         run: ./target/debug/backseat --no-pause --screen 800x600 -- sh -c 'test -n "$DISPLAY"'
+      - name: Oldest supported Rust
+        run: |
+          rustup toolchain install 1.74 --profile minimal
+          cargo +1.74 build --target-dir target/oldest
