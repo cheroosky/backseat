@@ -20,6 +20,8 @@ backseat: no game running, going on
 
 Linux with systemd, plus `bubblewrap` and `util-linux`. `--screen` also needs `xvfb-run`.
 
+Download it from [the latest release](https://github.com/cheroosky/backseat/releases/latest), or build it with Rust 1.74 or newer:
+
 ```
 cargo install --git https://github.com/cheroosky/backseat
 ```

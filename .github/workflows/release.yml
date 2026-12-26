@@ -1,0 +1,33 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches the version
+        run: test "v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')" = "$GITHUB_REF_NAME"
+      - run: rustup target add x86_64-unknown-linux-musl
+      - run: cargo build --release --locked --target x86_64-unknown-linux-musl
+      - name: Pack
+        run: |
+          name=backseat-$GITHUB_REF_NAME-x86_64-linux
+          mkdir "$name"
+          cp target/x86_64-unknown-linux-musl/release/backseat README.md LICENSE "$name"
+          "$name/backseat" --version
+          tar czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - run: gh release create "$GITHUB_REF_NAME" backseat-*.tar.gz* --verify-tag --title "$GITHUB_REF_NAME" --notes "$NOTES"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            first release
+
+            runs ur tests and builds hidden from ur desktop and freezes them while u play a game
+
+            download the tar.gz and put `backseat` somewhere in ur PATH. it needs systemd bubblewrap and util-linux, and xvfb-run if u want `--screen`
