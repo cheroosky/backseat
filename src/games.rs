@@ -73,10 +73,15 @@ impl Finder {
     fn check(&self, process: &Path) -> Option<String> {
         // Processes come and go while we look, so a failed read is normal
         let raw = fs::read(process.join("cmdline")).ok()?;
-        let args: Vec<String> = raw
+        let mut args: Vec<String> = raw
             .split(|b| *b == 0)
             .map(|arg| String::from_utf8_lossy(arg).into_owned())
             .collect();
+        // Sober restarts itself this way, and then only comm has its name
+        if args[0] == "/proc/self/exe" {
+            let comm = fs::read_to_string(process.join("comm")).ok()?;
+            args[0] = comm.trim_end().to_string();
+        }
         let game = self.identify(&args)?;
         if self.is_own(process) {
             return None;
@@ -202,6 +207,16 @@ mod tests {
             proc.find(&[], &[]),
             ["game.exe", "sober", "steam:570", "umu-run"]
         );
+    }
+
+    #[test]
+    fn finds_a_game_that_restarted_itself() {
+        let proc = FakeProc::new("restarted");
+        for (pid, name) in [(10, "sober\n"), (11, "steam\n")] {
+            proc.add(pid, &["/proc/self/exe", "--"], "/a");
+            fs::write(proc.0.join(pid.to_string()).join("comm"), name).unwrap();
+        }
+        assert_eq!(proc.find(&[], &[]), ["sober"]);
     }
 
     #[test]
